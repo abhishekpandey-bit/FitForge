@@ -1,0 +1,148 @@
+{% extends "layout.html" %}
+{% block title %}Body Weight Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <h1 class="page-title mb-1">⚖️ Body Weight Tracker</h1>
+  <p class="text-muted mb-4">Log your daily weight and track trends over time.</p>
+
+  <div class="row g-4">
+
+    <!-- Log Weight -->
+    <div class="col-md-4">
+      <div class="ff-card">
+        <div class="ff-card-header"><h5 class="mb-0"><i class="bi bi-plus-circle-fill me-2 text-accent"></i>Log Weight</h5></div>
+        <div class="ff-card-body">
+          <form method="POST" action="/bodyweight">
+            <div class="mb-3">
+              <label class="form-label fw-600">Date</label>
+              <input type="date" class="form-control ff-input" name="logged_date" value="{{ today }}" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600">Weight (kg)</label>
+              <div class="input-group ff-input-group">
+                <input type="number" class="form-control ff-input" name="weight_kg"
+                       step="0.1" min="20" max="300" placeholder="e.g. 75.5" required />
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label fw-600">Notes (optional)</label>
+              <input type="text" class="form-control ff-input" name="notes" placeholder="e.g. After breakfast" />
+            </div>
+            <button type="submit" class="btn btn-ff-primary w-100">
+              <i class="bi bi-check-lg me-1"></i>Save Entry
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      {% if logs %}
+      <div class="ff-card mt-4">
+        <div class="ff-card-header"><h5 class="mb-0">📊 Quick Stats</h5></div>
+        <div class="ff-card-body">
+          {% set weights = logs | map(attribute='weight_kg') | list %}
+          <div class="quick-stat-row">
+            <span>Latest</span>
+            <strong class="text-accent">{{ logs[0].weight_kg }} kg</strong>
+          </div>
+          <div class="quick-stat-row">
+            <span>Lowest Logged</span>
+            <strong class="text-green">{{ weights | min }} kg</strong>
+          </div>
+          <div class="quick-stat-row border-0">
+            <span>Highest Logged</span>
+            <strong class="text-orange">{{ weights | max }} kg</strong>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Chart + History -->
+    <div class="col-md-8">
+      <div class="ff-card mb-4">
+        <div class="ff-card-header"><h5 class="mb-0"><i class="bi bi-graph-up me-2 text-accent"></i>Weight Trend</h5></div>
+        <div class="ff-card-body">
+          {% if chart_data %}
+          <div style="height:260px;"><canvas id="weightChart"></canvas></div>
+          {% else %}
+          <div class="empty-state py-4">
+            <div class="empty-icon">📉</div>
+            <p class="text-muted">Log your first entry to see the trend chart.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="ff-card">
+        <div class="ff-card-header"><h5 class="mb-0"><i class="bi bi-list-ul me-2 text-accent"></i>History</h5></div>
+        <div class="ff-card-body p-0">
+          {% if logs %}
+          <div class="table-responsive">
+            <table class="table ff-table mb-0">
+              <thead><tr><th>Date</th><th>Weight</th><th>Change</th><th>Notes</th></tr></thead>
+              <tbody>
+                {% for i, log in logs | enumerate %}
+                <tr>
+                  <td><span class="date-badge">{{ log.logged_date }}</span></td>
+                  <td><strong class="text-accent">{{ log.weight_kg }} kg</strong></td>
+                  <td>
+                    {% if loop.index < logs | length %}
+                      {% set diff = log.weight_kg - logs[loop.index].weight_kg %}
+                      {% if diff > 0 %}<span class="text-orange">+{{ "%.1f"|format(diff) }} kg</span>
+                      {% elif diff < 0 %}<span class="text-green">{{ "%.1f"|format(diff) }} kg</span>
+                      {% else %}<span class="text-muted">—</span>{% endif %}
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                  </td>
+                  <td class="text-muted small">{{ log.notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state py-4">
+            <p class="text-muted">No entries yet. Log your first weight above.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const chartData = {{ chart_data | tojson }};
+if (chartData.length) {
+  const ctx = document.getElementById('weightChart');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: chartData.map(d => d.logged_date),
+      datasets: [{
+        label: 'Weight (kg)',
+        data: chartData.map(d => d.weight_kg),
+        borderColor: '#f97316',
+        backgroundColor: 'rgba(249,115,22,0.1)',
+        pointBackgroundColor: '#f97316',
+        pointRadius: 4,
+        fill: true,
+        tension: 0.35,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor:'#1a1e28', borderColor:'#2a2f3e', borderWidth:1, titleColor:'#e8eaf0', bodyColor:'#7a8099', padding:12, cornerRadius:10 }},
+      scales: {
+        x: { grid: { color:'rgba(255,255,255,0.05)' }, ticks: { color:'#7a8099' }},
+        y: { grid: { color:'rgba(255,255,255,0.05)' }, ticks: { color:'#7a8099', callback: v => v+' kg' }}
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "layout.html" %}
+{% block title %}{{ 'Edit' if editing else 'Log' }} Workout{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 860px;">
+
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <a href="/history" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <h1 class="page-title mb-0">
+      {{ '✏️ Edit Workout' if editing else '🏋️ Log Workout' }}
+    </h1>
+  </div>
+
+  <form action="{{ '/edit_workout/' + workout.id|string if editing else '/add_workout' }}"
+        method="POST" id="workoutForm">
+
+    <!-- ── WORKOUT META ─────────────────────────────────────────────────── -->
+    <div class="ff-card mb-4">
+      <div class="ff-card-header">
+        <h5 class="mb-0"><i class="bi bi-calendar3 me-2"></i>Workout Details</h5>
+      </div>
+      <div class="ff-card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-600">Date <span class="text-danger">*</span></label>
+            <input type="date" class="form-control ff-input" name="workout_date"
+                   value="{{ workout.workout_date if editing else today }}" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Notes (optional)</label>
+            <input type="text" class="form-control ff-input" name="notes"
+                   placeholder="e.g. Felt strong today, PR attempt..."
+                   value="{{ workout.notes if editing else '' }}" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EXERCISE SETS ───────────────────────────────────────────────── -->
+    <div class="ff-card mb-4">
+      <div class="ff-card-header">
+        <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Exercises & Sets</h5>
+        <button type="button" class="btn btn-ff-primary btn-sm" id="addSetBtn">
+          <i class="bi bi-plus-lg me-1"></i>Add Set
+        </button>
+      </div>
+      <div class="ff-card-body">
+        <div id="sets-container">
+          {% if editing and sets %}
+            {% for s in sets %}
+            <div class="set-row" data-set="{{ loop.index }}">
+              <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                  <select class="form-select ff-input" name="exercise_id[]" required>
+                    <option value="">— Select Exercise —</option>
+                    {% set ns = namespace(current_group='') %}
+                    {% for ex in exercises %}
+                      {% if ex.muscle_group != ns.current_group %}
+                        {% if ns.current_group != '' %}</optgroup>{% endif %}
+                        <optgroup label="{{ ex.muscle_group }}">
+                        {% set ns.current_group = ex.muscle_group %}
+                      {% endif %}
+                      <option value="{{ ex.id }}" {% if ex.id == s.exercise_id %}selected{% endif %}>
+                        {{ ex.name }}
+                      </option>
+                    {% endfor %}
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="col-4 col-md-2">
+                  <div class="input-group ff-input-group">
+                    <input type="number" class="form-control ff-input text-center" name="set_number[]"
+                           value="{{ s.set_number }}" min="1" max="20" placeholder="Set#" required />
+                    <span class="input-group-text small text-muted">#</span>
+                  </div>
+                </div>
+                <div class="col-4 col-md-2">
+                  <div class="input-group ff-input-group">
+                    <input type="number" class="form-control ff-input text-center" name="reps[]"
+                           value="{{ s.reps }}" min="1" max="999" placeholder="Reps" required />
+                    <span class="input-group-text small text-muted">reps</span>
+                  </div>
+                </div>
+                <div class="col-4 col-md-2">
+                  <div class="input-group ff-input-group">
+                    <input type="number" class="form-control ff-input text-center" name="weight[]"
+                           value="{{ s.weight }}" min="0" step="0.5" placeholder="kg" required />
+                    <span class="input-group-text small text-muted">kg</span>
+                  </div>
+                </div>
+                <div class="col-md-2 text-end">
+                  <button type="button" class="btn btn-sm btn-outline-danger remove-set">
+                    <i class="bi bi-trash3-fill"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+          <!-- Default empty row -->
+          <div class="set-row" data-set="1">
+            <div class="row g-2 align-items-center">
+              <div class="col-md-4">
+                <select class="form-select ff-input" name="exercise_id[]" required>
+                  <option value="">— Select Exercise —</option>
+                  {% set ns = namespace(current_group='') %}
+                  {% for ex in exercises %}
+                    {% if ex.muscle_group != ns.current_group %}
+                      {% if ns.current_group != '' %}</optgroup>{% endif %}
+                      <optgroup label="{{ ex.muscle_group }}">
+                      {% set ns.current_group = ex.muscle_group %}
+                    {% endif %}
+                    <option value="{{ ex.id }}">{{ ex.name }}</option>
+                  {% endfor %}
+                  </optgroup>
+                </select>
+              </div>
+              <div class="col-4 col-md-2">
+                <div class="input-group ff-input-group">
+                  <input type="number" class="form-control ff-input text-center" name="set_number[]"
+                         value="1" min="1" max="20" placeholder="Set#" required />
+                  <span class="input-group-text small text-muted">#</span>
+                </div>
+              </div>
+              <div class="col-4 col-md-2">
+                <div class="input-group ff-input-group">
+                  <input type="number" class="form-control ff-input text-center" name="reps[]"
+                         min="1" max="999" placeholder="Reps" required />
+                  <span class="input-group-text small text-muted">reps</span>
+                </div>
+              </div>
+              <div class="col-4 col-md-2">
+                <div class="input-group ff-input-group">
+                  <input type="number" class="form-control ff-input text-center" name="weight[]"
+                         min="0" step="0.5" placeholder="kg" required />
+                  <span class="input-group-text small text-muted">kg</span>
+                </div>
+              </div>
+              <div class="col-md-2 text-end">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-set">
+                  <i class="bi bi-trash3-fill"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Column headers (desktop hint) -->
+        <div class="set-headers d-none d-md-flex row g-2 mt-1 px-1 text-muted small">
+          <div class="col-md-4">Exercise</div>
+          <div class="col-md-2">Set #</div>
+          <div class="col-md-2">Reps</div>
+          <div class="col-md-2">Weight</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SUBMIT ──────────────────────────────────────────────────────── -->
+    <div class="d-flex gap-3 justify-content-end">
+      <a href="/history" class="btn btn-outline-secondary px-4">Cancel</a>
+      <button type="submit" class="btn btn-ff-primary px-5">
+        <i class="bi bi-check-lg me-1"></i>
+        {{ 'Save Changes' if editing else 'Log Workout' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Template row for JavaScript cloning -->
+<template id="setRowTemplate">
+  <div class="set-row">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <select class="form-select ff-input" name="exercise_id[]" required>
+          <option value="">— Select Exercise —</option>
+          {% set ns = namespace(current_group='') %}
+          {% for ex in exercises %}
+            {% if ex.muscle_group != ns.current_group %}
+              {% if ns.current_group != '' %}</optgroup>{% endif %}
+              <optgroup label="{{ ex.muscle_group }}">
+              {% set ns.current_group = ex.muscle_group %}
+            {% endif %}
+            <option value="{{ ex.id }}">{{ ex.name }}</option>
+          {% endfor %}
+          </optgroup>
+        </select>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="input-group ff-input-group">
+          <input type="number" class="form-control ff-input text-center" name="set_number[]"
+                 value="1" min="1" max="20" placeholder="Set#" required />
+          <span class="input-group-text small text-muted">#</span>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="input-group ff-input-group">
+          <input type="number" class="form-control ff-input text-center" name="reps[]"
+                 min="1" max="999" placeholder="Reps" required />
+          <span class="input-group-text small text-muted">reps</span>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="input-group ff-input-group">
+          <input type="number" class="form-control ff-input text-center" name="weight[]"
+                 min="0" step="0.5" placeholder="kg" required />
+          <span class="input-group-text small text-muted">kg</span>
+        </div>
+      </div>
+      <div class="col-md-2 text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger remove-set">
+          <i class="bi bi-trash3-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Add set
+  document.getElementById('addSetBtn').addEventListener('click', () => {
+    const tpl = document.getElementById('setRowTemplate');
+    const clone = tpl.content.cloneNode(true);
+    document.getElementById('sets-container').appendChild(clone);
+  });
+
+  // Remove set (event delegation)
+  document.getElementById('sets-container').addEventListener('click', (e) => {
+    const btn = e.target.closest('.remove-set');
+    if (btn) {
+      const row = btn.closest('.set-row');
+      const container = document.getElementById('sets-container');
+      if (container.querySelectorAll('.set-row').length > 1) {
+        row.remove();
+      } else {
+        // Clear fields instead of removing last row
+        row.querySelectorAll('input[type=number]').forEach(i => i.value = '');
+        row.querySelector('select').value = '';
+      }
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "layout.html" %}
+{% block title %}Weekly Plan{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <h1 class="page-title mb-1">📅 Weekly Workout Plan</h1>
+  <p class="text-muted mb-4">Plan your week. Add exercises to each day and stay consistent.</p>
+
+  <div class="row g-4">
+
+    <!-- Add to Plan -->
+    <div class="col-md-4 col-lg-3">
+      <div class="ff-card">
+        <div class="ff-card-header"><h5 class="mb-0"><i class="bi bi-plus-circle-fill me-2 text-accent"></i>Add Exercise</h5></div>
+        <div class="ff-card-body">
+          <form method="POST" action="/plan">
+            <input type="hidden" name="action" value="add" />
+            <div class="mb-3">
+              <label class="form-label fw-600">Day</label>
+              <select class="form-select ff-input" name="day_of_week" required>
+                {% for day in days %}
+                <option value="{{ day }}">{{ day }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600">Exercise</label>
+              <select class="form-select ff-input" name="exercise_id" required>
+                <option value="">— Select —</option>
+                {% set ns = namespace(current_group='') %}
+                {% for ex in exercises %}
+                  {% if ex.muscle_group != ns.current_group %}
+                    {% if ns.current_group != '' %}</optgroup>{% endif %}
+                    <optgroup label="{{ ex.muscle_group }}">
+                    {% set ns.current_group = ex.muscle_group %}
+                  {% endif %}
+                  <option value="{{ ex.id }}">{{ ex.name }}</option>
+                {% endfor %}
+                </optgroup>
+              </select>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-600 small">Sets</label>
+                <input type="number" class="form-control ff-input" name="planned_sets" value="3" min="1" max="10" />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">Reps</label>
+                <input type="text" class="form-control ff-input" name="planned_reps" value="8-12" placeholder="e.g. 8-12" />
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600">Notes</label>
+              <input type="text" class="form-control ff-input" name="notes" placeholder="Optional tip..." />
+            </div>
+            <button type="submit" class="btn btn-ff-primary w-100">Add to Plan</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weekly Grid -->
+    <div class="col-md-8 col-lg-9">
+      <div class="row g-3">
+        {% for day in days %}
+        <div class="col-md-6">
+          <div class="ff-card plan-day-card {% if plan_by_day[day] %}has-exercises{% endif %}">
+            <div class="ff-card-header">
+              <h6 class="mb-0 fw-700">
+                <i class="bi bi-calendar-day me-2 text-accent"></i>{{ day }}
+              </h6>
+              <span class="badge bg-accent-soft text-accent">{{ plan_by_day[day] | length }} exercise{{ 's' if plan_by_day[day] | length != 1 else '' }}</span>
+            </div>
+            <div class="ff-card-body p-0">
+              {% if plan_by_day[day] %}
+              {% for item in plan_by_day[day] %}
+              <div class="plan-exercise-row">
+                <div class="flex-fill">
+                  <div class="fw-600 small">{{ item.exercise_name }}</div>
+                  <div class="text-muted" style="font-size:.75rem;">
+                    {{ item.planned_sets }} sets × {{ item.planned_reps }} reps
+                    {% if item.notes %} · <em>{{ item.notes }}</em>{% endif %}
+                  </div>
+                </div>
+                <form action="/plan" method="POST">
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="plan_id" value="{{ item.id }}" />
+                  <button type="submit" class="btn btn-xs btn-outline-danger">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </form>
+              </div>
+              {% endfor %}
+              {% else %}
+              <div class="text-center py-3 text-muted small">
+                <i class="bi bi-moon-stars me-1"></i>Rest day
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

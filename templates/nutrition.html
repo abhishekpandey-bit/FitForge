@@ -1,0 +1,146 @@
+{% extends "layout.html" %}
+{% block title %}Nutrition Log{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h1 class="page-title mb-0">🥗 Nutrition Log</h1>
+      <p class="text-muted mb-0">Track your daily food intake and macros.</p>
+    </div>
+    <!-- Date picker -->
+    <form method="GET" action="/nutrition" class="d-flex gap-2 align-items-center">
+      <input type="date" class="form-control ff-input" name="date" value="{{ selected_date }}" style="width:160px;" />
+      <button type="submit" class="btn btn-ff-primary">Go</button>
+    </form>
+  </div>
+
+  <!-- Macro Summary -->
+  <div class="row g-3 mb-4">
+    {% set cal   = totals.cal   or 0 %}
+    {% set prot  = totals.prot  or 0 %}
+    {% set carbs = totals.carbs or 0 %}
+    {% set fat   = totals.fat   or 0 %}
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-accent-soft"><i class="bi bi-fire text-accent"></i></div>
+        <div class="stat-value">{{ cal | round | int }}</div>
+        <div class="stat-label">Calories (kcal)</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-green-soft"><i class="bi bi-egg-fill text-green"></i></div>
+        <div class="stat-value">{{ prot | round(1) }}<span class="stat-unit">g</span></div>
+        <div class="stat-label">Protein</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-purple-soft"><i class="bi bi-circle-fill text-purple"></i></div>
+        <div class="stat-value">{{ carbs | round(1) }}<span class="stat-unit">g</span></div>
+        <div class="stat-label">Carbs</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-orange-soft"><i class="bi bi-droplet-fill text-orange"></i></div>
+        <div class="stat-value">{{ fat | round(1) }}<span class="stat-unit">g</span></div>
+        <div class="stat-label">Fat</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Add Food -->
+    <div class="col-md-4">
+      <div class="ff-card">
+        <div class="ff-card-header"><h5 class="mb-0"><i class="bi bi-plus-circle-fill me-2 text-accent"></i>Add Food</h5></div>
+        <div class="ff-card-body">
+          <form method="POST" action="/nutrition">
+            <input type="hidden" name="log_date" value="{{ selected_date }}" />
+            <div class="mb-3">
+              <label class="form-label fw-600">Food Name</label>
+              <input type="text" class="form-control ff-input" name="food_name" placeholder="e.g. Chicken Breast" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-600">Meal Type</label>
+              <select class="form-select ff-input" name="meal_type">
+                <option>Breakfast</option><option>Lunch</option>
+                <option>Dinner</option><option selected>Snack</option>
+                <option>Pre-Workout</option><option>Post-Workout</option>
+              </select>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-600 small">Calories</label>
+                <input type="number" class="form-control ff-input" name="calories" placeholder="kcal" min="0" step="1" />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">Protein (g)</label>
+                <input type="number" class="form-control ff-input" name="protein_g" placeholder="g" min="0" step="0.1" />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">Carbs (g)</label>
+                <input type="number" class="form-control ff-input" name="carbs_g" placeholder="g" min="0" step="0.1" />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">Fat (g)</label>
+                <input type="number" class="form-control ff-input" name="fat_g" placeholder="g" min="0" step="0.1" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-ff-primary w-100">Add Entry</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Food Log -->
+    <div class="col-md-8">
+      <div class="ff-card">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-list-check me-2 text-accent"></i>{{ selected_date }} — Food Log</h5>
+        </div>
+        <div class="ff-card-body p-0">
+          {% if logs %}
+          {% set meal_types = logs | map(attribute='meal_type') | unique | list %}
+          {% for meal in ['Breakfast','Lunch','Dinner','Pre-Workout','Post-Workout','Snack'] %}
+            {% set meal_logs = logs | selectattr('meal_type', 'equalto', meal) | list %}
+            {% if meal_logs %}
+            <div class="meal-section">
+              <div class="meal-header">{{ meal }}</div>
+              {% for entry in meal_logs %}
+              <div class="food-row">
+                <div class="flex-fill">
+                  <div class="fw-600">{{ entry.food_name }}</div>
+                  <div class="text-muted small">
+                    {{ entry.calories | round | int }} kcal &nbsp;·&nbsp;
+                    P: {{ entry.protein_g }}g &nbsp;·&nbsp;
+                    C: {{ entry.carbs_g }}g &nbsp;·&nbsp;
+                    F: {{ entry.fat_g }}g
+                  </div>
+                </div>
+                <form action="/delete_nutrition/{{ entry.id }}" method="POST">
+                  <button type="submit" class="btn btn-xs btn-outline-danger">
+                    <i class="bi bi-trash3-fill"></i>
+                  </button>
+                </form>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          {% endfor %}
+          {% else %}
+          <div class="empty-state py-5">
+            <div class="empty-icon">🍽️</div>
+            <p class="text-muted">No food logged for {{ selected_date }}.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

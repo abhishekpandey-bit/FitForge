@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- ── HERO ───────────────────────────────────────────────────────────────── -->
+<section class="hero-section">
+  <div class="hero-bg-grid"></div>
+  <div class="container text-center hero-content">
+    <div class="hero-badge mb-3">⚡ Your personal gym intelligence</div>
+    <h1 class="hero-title">
+      Track Every Rep.<br>
+      <span class="text-accent">Forge Your Best.</span>
+    </h1>
+    <p class="hero-subtitle">
+      FitForge tracks your workouts, analyzes your progress, and tells you exactly
+      when to push harder — so you never hit a plateau again.
+    </p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="/register" class="btn btn-ff-primary btn-lg px-5">
+        Start For Free <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+      <a href="/login" class="btn btn-outline-light btn-lg px-5">Login</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ───────────────────────────────────────────────────────────── -->
+<section class="py-6 container">
+  <h2 class="section-title text-center mb-5">Everything you need to level up</h2>
+  <div class="row g-4">
+    {% for icon, title, desc in [
+      ('bi-clipboard2-check-fill','Workout Logging','Log every set, rep, and weight in seconds. Track 30+ pre-loaded exercises or add your own.'),
+      ('bi-bar-chart-line-fill','Progress Charts','Visual charts showing weight progression, weekly volume, and muscle group balance.'),
+      ('bi-lightbulb-fill','Smart Suggestions','Rule-based AI engine detects plateaus, suggests weight increases, and recommends rest days.'),
+      ('bi-trophy-fill','PR Tracking','Automatically tracks your personal records across every exercise.'),
+      ('bi-calendar3','Workout Streak','Stay motivated with a streak counter and consistency insights.'),
+      ('bi-phone-fill','Mobile Responsive','Built with Bootstrap — looks great on any device, anywhere.')
+    ] %}
+    <div class="col-md-4">
+      <div class="feature-card h-100">
+        <div class="feature-icon"><i class="bi {{ icon }}"></i></div>
+        <h5 class="fw-700 mb-2">{{ title }}</h5>
+        <p class="text-muted mb-0">{{ desc }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ── CTA ────────────────────────────────────────────────────────────────── -->
+<section class="cta-section text-center py-6">
+  <div class="container">
+    <h2 class="section-title mb-3">Ready to forge your best body?</h2>
+    <p class="text-muted mb-4">Join FitForge today — it's completely free.</p>
+    <a href="/register" class="btn btn-ff-primary btn-lg px-5">
+      Create Account <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+</section>
+{% endblock %}

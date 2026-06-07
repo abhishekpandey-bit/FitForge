@@ -1,0 +1,99 @@
+{% extends "layout.html" %}
+{% block title %}Reminders{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:660px;">
+  <h1 class="page-title mb-1">🔔 Workout Reminders</h1>
+  <p class="text-muted mb-4">Configure rest day reminders and consistency alerts.</p>
+
+  <!-- Status Card -->
+  {% if reminder_due %}
+  <div class="ff-card mb-4 reminder-alert-card">
+    <div class="ff-card-body d-flex align-items-center gap-3">
+      <span style="font-size:2.5rem;">🏃</span>
+      <div>
+        <div class="fw-700 text-accent">Time to work out!</div>
+        <div class="text-muted">It's been <strong>{{ days_since }} days</strong> since your last workout.
+        {% if settings and settings.email %}
+          A reminder would be sent to <strong>{{ settings.email }}</strong>.
+        {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% elif days_since is not none %}
+  <div class="ff-card mb-4">
+    <div class="ff-card-body d-flex align-items-center gap-3">
+      <span style="font-size:2.5rem;">✅</span>
+      <div>
+        <div class="fw-700 text-green">You're on track!</div>
+        <div class="text-muted">Last workout was <strong>{{ days_since }} day{{ 's' if days_since != 1 else '' }}</strong> ago. Keep it up!</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Settings Form -->
+  <div class="ff-card mb-4">
+    <div class="ff-card-header"><h5 class="mb-0"><i class="bi bi-gear-fill me-2 text-accent"></i>Reminder Settings</h5></div>
+    <div class="ff-card-body">
+      <form method="POST" action="/reminders">
+        <input type="hidden" name="action" value="save" />
+        <div class="mb-3">
+          <label class="form-label fw-600">Your Email Address</label>
+          <div class="input-group ff-input-group">
+            <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+            <input type="email" class="form-control ff-input" name="email"
+                   placeholder="you@example.com"
+                   value="{{ settings.email if settings else '' }}" />
+          </div>
+          <div class="form-text text-muted">
+            ⚠️ Note: Automatic email sending requires an SMTP server setup.
+            This saves your preference — the reminder status is shown above.
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-600">Send reminder after how many rest days?</label>
+          <select class="form-select ff-input" name="rest_after_days">
+            {% for n in [1, 2, 3, 4, 5, 7] %}
+            <option value="{{ n }}" {% if settings and settings.rest_after_days == n %}selected{% endif %}>
+              {{ n }} day{{ 's' if n != 1 else '' }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="enabled" id="enabledToggle"
+                   {% if settings and settings.enabled %}checked{% endif %} />
+            <label class="form-check-label fw-600" for="enabledToggle">Enable reminders</label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-ff-primary px-5">
+          <i class="bi bi-check-lg me-1"></i>Save Settings
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="ff-card">
+    <div class="ff-card-header"><h5 class="mb-0">ℹ️ How Reminders Work</h5></div>
+    <div class="ff-card-body">
+      <div class="suggestion-item suggestion-info">
+        <span class="suggestion-emoji">📧</span>
+        <p class="mb-0 small">FitForge checks how many days have passed since your last workout. When you visit this page, it shows you whether a reminder is due based on your settings.</p>
+      </div>
+      <div class="suggestion-item suggestion-success mt-2">
+        <span class="suggestion-emoji">🔧</span>
+        <p class="mb-0 small">To enable actual email delivery, add your SMTP credentials to <code>app.py</code> using Python's <code>smtplib</code> module. The logic is already in place.</p>
+      </div>
+      <div class="suggestion-item suggestion-warning mt-2">
+        <span class="suggestion-emoji">💡</span>
+        <p class="mb-0 small">For CS50: The smart suggestion on the Dashboard already shows rest day reminders automatically — no email needed!</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

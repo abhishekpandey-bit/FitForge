@@ -1,0 +1,159 @@
+{% extends "layout.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 780px;">
+
+  <h1 class="page-title mb-4">⚙️ Profile & Settings</h1>
+
+  <div class="row g-4">
+
+    <!-- ── USER CARD ────────────────────────────────────────────────────── -->
+    <div class="col-12">
+      <div class="ff-card profile-hero">
+        <div class="profile-avatar">{{ session.username[0].upper() }}</div>
+        <div>
+          <h3 class="fw-700 mb-0">{{ user.username }}</h3>
+          <p class="text-muted mb-1">Member since {{ user.created_at[:10] }}</p>
+          <div class="d-flex gap-3 flex-wrap">
+            <span class="profile-badge">🏋️ {{ stats.total_workouts }} workouts</span>
+            <span class="profile-badge">🔥 {{ stats.streak }} day streak</span>
+            <span class="profile-badge">💪 {{ stats.favorite_muscle }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GOALS ────────────────────────────────────────────────────────── -->
+    <div class="col-md-6">
+      <div class="ff-card h-100">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-bullseye me-2 text-accent"></i>My Goals</h5>
+        </div>
+        <div class="ff-card-body">
+          {% if goals %}
+          <ul class="goal-list">
+            {% for g in goals %}
+            <li class="goal-item" id="goal-{{ g.id }}">
+              <div>
+                <div class="fw-600">{{ g.goal_type }}</div>
+                <div class="text-muted small">Target: {{ g.target_value }}</div>
+              </div>
+              <button class="btn btn-xs btn-outline-danger delete-goal"
+                      data-goal-id="{{ g.id }}">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="text-muted small mb-3">No goals set yet.</p>
+          {% endif %}
+
+          <!-- Add goal form -->
+          <form method="POST" action="/profile" class="mt-3">
+            <input type="hidden" name="action" value="add_goal" />
+            <div class="mb-2">
+              <input type="text" class="form-control ff-input" name="goal_type"
+                     placeholder="Goal (e.g. Bench Press 100kg)" required />
+            </div>
+            <div class="mb-3">
+              <input type="number" class="form-control ff-input" name="target_value"
+                     placeholder="Target value (kg / reps)" step="0.5" required />
+            </div>
+            <button type="submit" class="btn btn-ff-primary w-100">
+              <i class="bi bi-plus-lg me-1"></i>Add Goal
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CHANGE PASSWORD ────────────────────────────────────────────── -->
+    <div class="col-md-6">
+      <div class="ff-card h-100">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-shield-lock-fill me-2 text-accent"></i>Change Password</h5>
+        </div>
+        <div class="ff-card-body">
+          <form method="POST" action="/profile">
+            <input type="hidden" name="action" value="change_password" />
+            <div class="mb-3">
+              <label class="form-label fw-600 small">Current Password</label>
+              <input type="password" class="form-control ff-input"
+                     name="current_password" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600 small">New Password</label>
+              <input type="password" class="form-control ff-input"
+                     name="new_password" required />
+            </div>
+            <div class="mb-4">
+              <label class="form-label fw-600 small">Confirm New Password</label>
+              <input type="password" class="form-control ff-input"
+                     name="confirm_password" required />
+            </div>
+            <button type="submit" class="btn btn-ff-primary w-100">
+              <i class="bi bi-check-lg me-1"></i>Update Password
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ACCOUNT STATS ─────────────────────────────────────────────────── -->
+    <div class="col-12">
+      <div class="ff-card">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-graph-up me-2 text-accent"></i>All-Time Stats</h5>
+        </div>
+        <div class="ff-card-body">
+          <div class="row g-3">
+            <div class="col-6 col-md-3">
+              <div class="mini-stat">
+                <div class="mini-stat-val">{{ stats.total_workouts }}</div>
+                <div class="mini-stat-label">Workouts</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="mini-stat">
+                <div class="mini-stat-val">{{ "{:,.0f}".format(stats.total_volume) }}</div>
+                <div class="mini-stat-label">kg Lifted</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="mini-stat">
+                <div class="mini-stat-val">{{ stats.streak }}</div>
+                <div class="mini-stat-label">Day Streak</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="mini-stat">
+                <div class="mini-stat-val">{{ stats.this_week }}</div>
+                <div class="mini-stat-label">This Week</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Delete goal via AJAX
+  document.querySelectorAll('.delete-goal').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.goalId;
+      if (!confirm('Remove this goal?')) return;
+      const res = await fetch(`/delete_goal/${id}`, { method: 'POST' });
+      if (res.ok) {
+        document.getElementById(`goal-${id}`).remove();
+      }
+    });
+  });
+</script>
+{% endblock %}

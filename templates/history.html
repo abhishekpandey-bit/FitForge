@@ -1,0 +1,119 @@
+{% extends "layout.html" %}
+{% block title %}History{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <h1 class="page-title mb-0">📋 Workout History</h1>
+    <a href="/export_pdf" class="btn btn-outline-accent me-2"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF</a>
+    <a href="/add_workout" class="btn btn-ff-primary">
+      <i class="bi bi-plus-lg me-1"></i> Log Workout
+    </a>
+  </div>
+
+  <!-- ── FILTERS ──────────────────────────────────────────────────────────── -->
+  <div class="ff-card mb-4">
+    <div class="ff-card-body">
+      <form class="row g-3 align-items-end" method="GET" action="/history">
+        <div class="col-md-5">
+          <label class="form-label fw-600 small">Filter by Exercise</label>
+          <select class="form-select ff-input" name="exercise">
+            <option value="">All Exercises</option>
+            {% for ex in all_exercises %}
+            <option value="{{ ex.name }}" {% if filter_exercise == ex.name %}selected{% endif %}>
+              {{ ex.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-600 small">Sort by Date</label>
+          <select class="form-select ff-input" name="sort">
+            <option value="desc" {% if sort == 'desc' %}selected{% endif %}>Newest First</option>
+            <option value="asc"  {% if sort == 'asc'  %}selected{% endif %}>Oldest First</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-ff-primary flex-fill">
+            <i class="bi bi-funnel-fill me-1"></i>Filter
+          </button>
+          <a href="/history" class="btn btn-outline-secondary">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── WORKOUT CARDS ──────────────────────────────────────────────────── -->
+  {% if workouts %}
+  <div class="row g-3">
+    {% for w in workouts %}
+    <div class="col-12">
+      <div class="workout-card">
+        <div class="workout-card-header">
+          <div class="d-flex align-items-center gap-3">
+            <div class="workout-date-box">
+              <span class="date-month">{{ w.workout_date[5:7] }}</span>
+              <span class="date-day">{{ w.workout_date[8:10] }}</span>
+            </div>
+            <div>
+              <div class="fw-700">{{ w.workout_date }}</div>
+              <div class="text-muted small">
+                {{ w.exercise_count or 0 }} exercise{{ 's' if w.exercise_count != 1 else '' }}
+                {% if w.volume %} · {{ "{:,.0f}".format(w.volume) }} kg total volume{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="/edit_workout/{{ w.id }}" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-pencil-fill me-1"></i>Edit
+            </a>
+            <form action="/delete_workout/{{ w.id }}" method="POST"
+                  onsubmit="return confirm('Delete this workout permanently?')">
+              <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash3-fill"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {% if w.exercises %}
+        <div class="workout-card-body">
+          <div class="exercise-tags">
+            {% for ex in w.exercises.split(',') %}
+            <span class="exercise-tag">{{ ex.strip() }}</span>
+            {% endfor %}
+          </div>
+          {% if w.notes %}
+          <p class="workout-notes mt-2 mb-0">
+            <i class="bi bi-chat-square-text me-1 text-muted"></i>{{ w.notes }}
+          </p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="ff-card">
+    <div class="empty-state py-6">
+      <div class="empty-icon">🏋️</div>
+      <h4 class="mt-3">No workouts found</h4>
+      <p class="text-muted">
+        {% if filter_exercise %}
+        No workouts found for "{{ filter_exercise }}". Try a different filter.
+        {% else %}
+        You haven't logged any workouts yet. Start now!
+        {% endif %}
+      </p>
+      <a href="/add_workout" class="btn btn-ff-primary mt-2">
+        <i class="bi bi-plus-lg me-1"></i>Log First Workout
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

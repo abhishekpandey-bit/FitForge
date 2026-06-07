@@ -1,0 +1,182 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+
+  <!-- ── HEADER ────────────────────────────────────────────────────────── -->
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+      <h1 class="page-title mb-0">Dashboard 👋</h1>
+      <p class="text-muted mb-0">Welcome back, <strong>{{ session.username }}</strong></p>
+    </div>
+    <a href="/add_workout" class="btn btn-ff-primary">
+      <i class="bi bi-plus-lg me-1"></i> Log Workout
+    </a>
+  </div>
+
+  <!-- ── STAT CARDS ─────────────────────────────────────────────────────── -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-accent-soft"><i class="bi bi-activity text-accent"></i></div>
+        <div class="stat-value">{{ stats.total_workouts }}</div>
+        <div class="stat-label">Total Workouts</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-green-soft"><i class="bi bi-lightning-charge-fill text-green"></i></div>
+        <div class="stat-value">{{ "{:,.0f}".format(stats.total_volume) }}<span class="stat-unit">kg</span></div>
+        <div class="stat-label">Total Volume</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-orange-soft"><i class="bi bi-fire text-orange"></i></div>
+        <div class="stat-value">{{ stats.streak }}<span class="stat-unit">🔥</span></div>
+        <div class="stat-label">Day Streak</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon bg-purple-soft"><i class="bi bi-calendar-week text-purple"></i></div>
+        <div class="stat-value">{{ stats.this_week }}</div>
+        <div class="stat-label">This Week</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- ── RECENT WORKOUTS ──────────────────────────────────────────────── -->
+    <div class="col-lg-7">
+      <div class="ff-card h-100">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Workouts</h5>
+          <a href="/history" class="btn btn-sm btn-outline-accent">View All</a>
+        </div>
+        <div class="ff-card-body p-0">
+          {% if recent %}
+          <div class="table-responsive">
+            <table class="table ff-table mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Exercises</th>
+                  <th>Volume</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for w in recent %}
+                <tr>
+                  <td>
+                    <span class="date-badge">{{ w.workout_date }}</span>
+                  </td>
+                  <td>
+                    <span class="badge-count">{{ w.exercise_count }} exercises</span>
+                  </td>
+                  <td>
+                    {% if w.volume %}
+                      <span class="text-accent fw-600">{{ "{:,.0f}".format(w.volume) }} kg</span>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <a href="/edit_workout/{{ w.id }}" class="btn btn-xs btn-outline-secondary">
+                      <i class="bi bi-pencil-fill"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state py-5">
+            <div class="empty-icon">🏋️</div>
+            <p class="mb-0 text-muted">No workouts yet.</p>
+            <a href="/add_workout" class="btn btn-ff-primary mt-3">Log Your First Workout</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SMART SUGGESTIONS ────────────────────────────────────────────── -->
+    <div class="col-lg-5">
+      <div class="ff-card h-100">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-lightbulb-fill me-2 text-accent"></i>Smart Suggestions</h5>
+        </div>
+        <div class="ff-card-body">
+          {% for s in suggestions %}
+          <div class="suggestion-item suggestion-{{ s.type }}">
+            <span class="suggestion-emoji">{{ s.icon }}</span>
+            <p class="mb-0 small">{{ s.message }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PR TABLE ─────────────────────────────────────────────────────── -->
+    <div class="col-lg-5">
+      <div class="ff-card">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-trophy-fill me-2 text-accent"></i>Top PRs</h5>
+        </div>
+        <div class="ff-card-body p-0">
+          {% if stats.prs %}
+          <table class="table ff-table mb-0">
+            <thead><tr><th>Exercise</th><th>Best Weight</th></tr></thead>
+            <tbody>
+              {% for pr in stats.prs %}
+              <tr>
+                <td>{{ pr.name }}</td>
+                <td><strong class="text-accent">{{ pr.pr }} kg</strong></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-state py-4">
+            <p class="text-muted mb-0">Log workouts to see your PRs.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── QUICK STATS ───────────────────────────────────────────────────── -->
+    <div class="col-lg-7">
+      <div class="ff-card">
+        <div class="ff-card-header">
+          <h5 class="mb-0"><i class="bi bi-bar-chart-fill me-2 text-accent"></i>Quick Stats</h5>
+        </div>
+        <div class="ff-card-body">
+          <div class="quick-stat-row">
+            <span>Favourite Muscle Group</span>
+            <strong class="text-accent">{{ stats.favorite_muscle }}</strong>
+          </div>
+          <div class="quick-stat-row">
+            <span>Workouts This Week</span>
+            <strong class="text-accent">{{ stats.this_week }}</strong>
+          </div>
+          <div class="quick-stat-row">
+            <span>Total Volume Lifted</span>
+            <strong class="text-accent">{{ "{:,.0f}".format(stats.total_volume) }} kg</strong>
+          </div>
+          <div class="quick-stat-row border-0">
+            <span>Current Streak</span>
+            <strong class="text-accent">{{ stats.streak }} day{{ 's' if stats.streak != 1 else '' }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
